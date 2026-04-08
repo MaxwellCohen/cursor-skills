@@ -1,6 +1,6 @@
 ---
 name: write-tests
-description: Fast Vitest component tests (~60ms target): snapshots, scoped container queries, mocked heavy deps, fake timers, deterministic async. Use when writing or adding tests.
+description: "Fast Vitest component tests (~60ms target): snapshots, scoped container queries, mocked heavy deps, fake timers, deterministic async. Use when writing or adding tests."
 ---
 
 # Write Tests
@@ -8,7 +8,7 @@ description: Fast Vitest component tests (~60ms target): snapshots, scoped conta
 ## Principles
 
 - **Stack:** Vitest + RTL (`render`, `act`, `within`, `fireEvent` / `userEvent`).
-- **Speed-first:** Snapshots for renders; **`container` + scoped `querySelector` / `querySelectorAll`** for interactions. Avoid unscoped `screen.getByRole` and `screen.getByText` (they walk the whole tree). RTL recommends role/text for a11y—skipping them here is **intentional** for speed; use **`within(subtree).getBy*`** or E2E when a11y is the contract.
+- **Speed-first:** Snapshots for renders; **`container` + scoped `querySelector` / `querySelectorAll`** for interactions. Avoid unscoped `screen.getByRole` and `screen.getByText` (they walk the whole tree). RTL recommends role/text for a11y-skipping them here is **intentional** for speed; use **`within(subtree).getBy*`** or E2E when a11y is the contract.
 - **~60ms per test** is the goal (CI varies). Use `--reporter=verbose` or Vitest slow-test thresholds; fix slowness with mocks and async patterns below. Do not merge consistently slow tests without a short note why.
 - **Mock when** the module is heavy: `@/components/ui/*`, `lucide-react`, `recharts`, or a large internal file when you only need one export. **Do not mock** the component under test or tiny utilities.
 - **Slow forms:** Extract submit/action logic to a module and unit test it; **mock that module** in component tests so they only assert UI wiring (e.g. error vs success), not full validation matrices.
@@ -17,7 +17,7 @@ description: Fast Vitest component tests (~60ms target): snapshots, scoped conta
 
 Put **`vi.mock` at the top** of the file, before importing the component under test. Replace design-system and chart/icon pieces with shallow passthroughs (`div`, `button`, `table`); **keep callbacks** (`onClick`, `onCheckedChange`, etc.) when you assert behavior. For structure-only tests, mock **Card/Table** as thin wrappers; mock **heavy child widgets** (data tables, dialogs) when testing parents.
 
-**Partial mock:** `importOriginal` + spread, override one export with `vi.fn()`. **Reuse mocks** across files via `import("./__mocks__/…").then((m) => m.factory)`. **Isolation:** if one file mocks a module but another needs the real one, use a factory that `return actual` (pass-through) where appropriate.
+**Partial mock:** `importOriginal` + spread, override one export with `vi.fn()`. **Reuse mocks** across files via `import("./__mocks__/...").then((m) => m.factory)`. **Isolation:** if one file mocks a module but another needs the real one, use a factory that `return actual` (pass-through) where appropriate.
 
 **Never use `vi.hoisted()`.** Use `vi.fn()` inside the factory, `importOriginal`, or a shared `__mocks__` module.
 
@@ -34,7 +34,7 @@ vi.mock("lucide-react", () => ({
 
 ## Timers and async
 
-Enable **fake timers** only when the code under test uses `setTimeout`, `setInterval`, or debounce—not for `useTransition`, `useActionState`, or purely microtask async.
+Enable **fake timers** only when the code under test uses `setTimeout`, `setInterval`, or debounce-not for `useTransition`, `useActionState`, or purely microtask async.
 
 ```tsx
 beforeEach(() => vi.useFakeTimers());
@@ -49,17 +49,16 @@ Flush effects and microtasks with **`await act(async () => {})`**. Advance known
 | Known delays (form processing)                  | `await act(async () => { await vi.advanceTimersByTimeAsync(1); })` |
 | Microtask flush (sync validation, mocked fetch) | `await act(async () => {})`                                        |
 
-
 ## Snapshots and interactions
 
 - Separate snapshots (or states) for loading, error, key variants, etc. Prefer **`toMatchInlineSnapshot`** or a few **targeted `expect`s** when a full `container` snapshot is too noisy.
-- **Disambiguate:** do not use a lone `container.querySelector("button")` when many match—start from a stable wrapper (`data-testid`, form, section), then `querySelectorAll` + `find` by text, or **`within(thatNode).getByRole(...)`**.
+- **Disambiguate:** do not use a lone `container.querySelector("button")` when many match-start from a stable wrapper (`data-testid`, form, section), then `querySelectorAll` + `find` by text, or **`within(thatNode).getByRole(...)`**.
 - Default to **`fireEvent`**; use **`userEvent.setup()`** for comboboxes, realistic keyboard paths, or paste.
 
 ## Checklist
 
 - [ ] Checked per-test time (`--reporter=verbose`); slow cases fixed or documented for CI variance
-- [ ] A11y-sensitive surfaces have role/E2E coverage if this skill’s shortcuts are insufficient
+- [ ] A11y-sensitive surfaces have role/E2E coverage if this skill's shortcuts are insufficient
 - [ ] Heavy deps mocked at file top; **no `vi.hoisted()`**
 - [ ] Fake timers match real timer usage in the code under test
 - [ ] Noisy trees use inline snapshots or focused assertions
