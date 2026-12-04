@@ -7,7 +7,7 @@
     "validate": "node scripts/validate-skills.mjs",
     "catalog": "node scripts/catalog-skills.mjs",
     "new-skill": "node scripts/new-skill.mjs",
-    "test": "node --test scripts/*.test.mjs"
+    "test": "node --test scripts/catalog-skills.test.mjs scripts/ci-workflow.test.mjs scripts/new-skill.test.mjs scripts/validate-skills.test.mjs"
   },
   "engines": {
     "node": ">=20"

@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { NAME_RE, isPathInside, validateSkillDirectory } from "./validate-skills.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const RESERVED_NAMES = new Set(["scripts", "node_modules", ".github", ".git"]);
 
 /**
  * @param {string[]} argv
@@ -124,6 +125,9 @@ export function createSkill(options) {
     throw new Error(
       `invalid skill name "${name}": use lowercase letters, numbers, and single hyphens`,
     );
+  }
+  if (RESERVED_NAMES.has(name)) {
+    throw new Error(`skill name "${name}" is reserved`);
   }
   if (!description?.trim()) {
     throw new Error("description is required");

@@ -23,8 +23,9 @@ export function formatCatalogMarkdown(skills) {
     "| ----- | ----------- |",
   ];
   for (const skill of skills) {
+    const dirName = path.basename(skill.dir);
     const desc = skill.description.replace(/\|/g, "\\|");
-    lines.push(`| [\`${skill.name}\`](./${skill.name}/SKILL.md) | ${desc} |`);
+    lines.push(`| [\`${dirName}\`](./${dirName}/SKILL.md) | ${desc} |`);
   }
   return `${lines.join("\n")}\n`;
 }
@@ -48,8 +49,10 @@ export function findReadmeCatalogGaps(readme, skills) {
   /** @type {string[]} */
   const missing = [];
   for (const skill of skills) {
-    if (!readme.includes(skill.name)) {
-      missing.push(skill.name);
+    const dirName = path.basename(skill.dir);
+    const link = `](./${dirName}/SKILL.md)`;
+    if (!readme.includes(link)) {
+      missing.push(dirName);
     }
   }
   return missing;

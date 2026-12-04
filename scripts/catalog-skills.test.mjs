@@ -37,9 +37,12 @@ test("formatCatalogText is tab-separated rows", () => {
   assert.equal(formatCatalogText(skills), "a\tAlpha. Use when a.\n");
 });
 
-test("findReadmeCatalogGaps reports missing names", () => {
+test("findReadmeCatalogGaps reports missing skill links", () => {
   const skills = listSkillPackages(repoRoot);
-  assert.deepEqual(findReadmeCatalogGaps("no skills here", skills), skills.map((s) => s.name));
+  assert.deepEqual(
+    findReadmeCatalogGaps("mentions write-tests but has no links", skills),
+    skills.map((s) => path.basename(s.dir)),
+  );
   const readme = fs.readFileSync(path.join(repoRoot, "README.md"), "utf8");
   assert.deepEqual(findReadmeCatalogGaps(readme, skills), []);
 });

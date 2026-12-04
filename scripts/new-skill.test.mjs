@@ -99,6 +99,19 @@ test("createSkill rejects path traversal names", () => {
   );
 });
 
+test("createSkill rejects reserved names", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "new-skill-reserved-"));
+  assert.throws(
+    () =>
+      createSkill({
+        root,
+        name: "scripts",
+        description: "Nope. Use when colliding with tooling dirs.",
+      }),
+    /reserved/,
+  );
+});
+
 test("new-skill CLI dry-run does not write files", () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "new-skill-cli-"));
   const result = spawnSync(
