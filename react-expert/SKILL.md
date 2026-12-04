@@ -7,37 +7,40 @@ description: Writes performant React code and refactors inefficient patterns. Us
 
 Write fast React code and fix inefficient patterns. Profile first; optimize only where it matters.
 
+For automated scans and score regressions after edits, use the `react-doctor` skill. This skill is for authoring and targeted performance fixes.
+
 ## Profile First
 
 - Do not add `memo` / `useCallback` / `useMemo` preemptively.
-- Use React DevTools Profiler to identify actual bottlenecks.
-- React 19 compiler auto-optimizes; manual hooks still needed for third-party libs, effect deps, and expensive external-data computations.
+- Use React DevTools Profiler (or a runtime trace) to identify real bottlenecks.
+- If the project uses the React Compiler, prefer fixing underlying unstable patterns over hand-memoizing everything. Manual `useMemo` / `useCallback` still help for: non-compiled third-party boundaries, effect dependency stability, and expensive pure work on large inputs.
 
 ## Writing Fast Code (Prevention)
 
-- **Avoid object/array creation in render** — Inline `{}` or `[]` as props/context creates new references every render, breaking memo and causing child re-renders.
-- **Stable callbacks** — Use `useCallback` when passing handlers to memoized children or to effects; otherwise prefer inline functions for simplicity.
+- **Avoid unstable identities where they hurt** — Inline `{}` / `[]` as props to *memoized* children or context providers create new references every render. With the Compiler, often leave them; without it (or at compiler boundaries), hoist, stabilize, or split.
+- **Stable callbacks** — Use `useCallback` when passing handlers to memoized children or listing them in effect deps; otherwise prefer inline functions.
 - **Expensive computations** — Use `useMemo` only for costly derivations (filtering/sorting large lists, heavy transforms).
 - **Context** — Split contexts by update frequency; avoid putting frequently-changing values in a single context.
 - **Code splitting** — Use `React.lazy` + `Suspense` for route-level or heavy below-the-fold components.
 - **Lists** — Virtualize long lists (react-window, @tanstack/react-virtual) when rendering 100+ items.
 - **Async React** — Use `useTransition`, `useOptimistic`, and `useActionState` for non-blocking updates and optimistic UI.
+- **Effect event handlers** — Use `useEffectEvent` (when available in the project's React version) for event-like logic inside effects so you can read latest props/state without re-subscribing. Do not put Effect Events in dependency arrays.
 
 ## Async React (useTransition, useOptimistic, useActionState)
 
-- **useTransition** — `[isPending, startTransition]`. Wrap state updates and async work in `startTransition` to keep the UI responsive. Transitions are non-blocking and can be interrupted (e.g. user clicks another tab). Use `isPending` for loading feedback. Caveat: state updates after `await` must be wrapped in another `startTransition` (current limitation).
-- **useOptimistic** — `[optimisticState, setOptimistic]`. Show instant UI feedback while an Action runs; React reverts when the Action completes. Call `setOptimistic` only inside an Action (inside `startTransition`); otherwise React warns and the optimistic state briefly flashes. Pairs with `useTransition` for async actions.
-- **useActionState** — `[state, dispatchAction, isPending]`. Manages state from async Actions (e.g. form submissions). The reducer action can be async and perform side effects. Call `dispatchAction` only from an Action (`startTransition` or action prop). Good for forms, mutations, and progressive enhancement with Server Functions.
+- **useTransition** — `[isPending, startTransition]`. Wrap non-urgent updates in `startTransition` to keep the UI responsive. State updates after `await` must be wrapped in another `startTransition`.
+- **useOptimistic** — `[optimisticState, setOptimistic]`. Show instant UI feedback while an Action runs; React reverts when the Action completes. Call `setOptimistic` only inside an Action (`startTransition` / form action). Prefer the updater form so you do not close over a stale optimistic value.
+- **useActionState** — `[state, dispatchAction, isPending]`. Manages state from async Actions (forms, mutations). Call `dispatchAction` from an Action.
 
-**Pattern:** Use `startTransition` for the async wrapper, `useOptimistic` for instant feedback, and `useActionState` when you need action-derived state (e.g. form errors, mutation result).
+**Pattern:** `startTransition` for the async wrapper, `useOptimistic` for instant feedback, `useActionState` for action-derived state (errors, results).
 
 ## Fixing Inefficient Code (Optimization)
 
 - **Re-render cascades** — Trace from parent; fix by memoizing children, stabilizing props, or splitting context.
-- **Object/array in props** — Extract to `useMemo` or move outside component.
-- **Inline functions as props** — Wrap in `useCallback` when child is memoized and re-renders are costly.
-- **Heavy work in render** — Move to `useMemo` or `useEffect` + state.
-- **Large lists** — Add virtualization; avoid mapping over thousands of items.
+- **Object/array in props** — Extract to module scope / `useMemo`, or remove the memo boundary if the Compiler already handles it.
+- **Inline functions as props** — Wrap in `useCallback` when the child is memoized and re-renders are costly.
+- **Heavy work in render** — Move to `useMemo` or derive outside render when possible.
+- **Large lists** — Add virtualization; avoid mapping thousands of DOM nodes.
 
 ## Patterns to Avoid
 
@@ -45,10 +48,11 @@ Write fast React code and fix inefficient patterns. Profile first; optimize only
 - Creating components inside other components (new reference each render).
 - Spreading `...props` into memoized children when props include unstable values.
 - Single giant context for entire app state.
+- Hand-rolling `useMemo` for trivial values in Compiler-enabled apps "just in case."
 
 ## Examples
 
-**Inline object in props (before → after):**
+**Inline object in props (before → after, no Compiler):**
 
 ```tsx
 // Before: new object every render, breaks memo
@@ -63,30 +67,30 @@ const style = useMemo(() => ({ margin: 8 }), []);
 
 ```tsx
 // Before: theme + user both in one context; theme changes re-render user consumers
-const AppContext = createContext({ theme: 'light', user: null });
+const AppContext = createContext({ theme: "light", user: null });
 
 // After: split by update frequency
-const ThemeContext = createContext('light');
+const ThemeContext = createContext("light");
 const UserContext = createContext(null);
 ```
 
-**Async with useTransition + useOptimistic:**
+**Async with useTransition + useOptimistic (updater form):**
 
 ```tsx
-function LikeButton({ isLiked, onLike }) {
+function LikeButton({ isLiked, onLike }: { isLiked: boolean; onLike: () => Promise<void> }) {
   const [isPending, startTransition] = useTransition();
   const [optimisticLiked, setOptimisticLiked] = useOptimistic(isLiked);
 
   function handleClick() {
     startTransition(async () => {
-      setOptimisticLiked(!optimisticLiked);
+      setOptimisticLiked((current) => !current);
       await onLike();
     });
   }
 
   return (
-    <button onClick={handleClick} disabled={isPending}>
-      {optimisticLiked ? 'Liked' : 'Like'}
+    <button type="button" onClick={handleClick} disabled={isPending}>
+      {optimisticLiked ? "Liked" : "Like"}
     </button>
   );
 }
@@ -94,11 +98,11 @@ function LikeButton({ isLiked, onLike }) {
 
 ## Checklist
 
-- [ ] Profile before optimizing
-- [ ] No inline objects/arrays as props to memoized children
-- [ ] Callbacks passed to memoized children wrapped in `useCallback` when needed
-- [ ] Expensive derivations in `useMemo`
-- [ ] Long lists virtualized
-- [ ] Heavy/route-level components lazy-loaded
+- [ ] Profiled (or had clear evidence) before optimizing
+- [ ] No unstable props/context values on hot memoized boundaries
+- [ ] Callbacks stabilized only where deps or memoized children require it
+- [ ] Expensive derivations memoized; trivial ones left alone under Compiler
+- [ ] Long lists virtualized; heavy routes lazy-loaded
 - [ ] Context split by update frequency
-- [ ] Async actions use `useTransition`; optimistic UI uses `useOptimistic`; form/action state uses `useActionState`
+- [ ] Async actions use `useTransition`; optimistic UI uses updater-style `useOptimistic`
+- [ ] Effect Events used instead of lying effect deps when appropriate
