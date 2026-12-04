@@ -15,4 +15,4 @@ npx -y react-doctor@latest --verbose
 npx -y react-doctor@latest design --verbose
 ```
 
-Fix errors first, re-run until the relevant scope is clean or findings are explicitly deferred. Do not commit or open PRs as part of this workflow.
+Fix errors first, re-run until the relevant scope is clean or findings are explicitly deferred. Offline triage steps: [references/triage.md](references/triage.md). Do not commit or open PRs as part of this workflow.

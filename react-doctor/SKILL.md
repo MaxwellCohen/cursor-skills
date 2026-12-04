@@ -37,6 +37,7 @@ When the user asks for a full triage, `/doctor`, or broad cleanup (not just a re
      https://www.react.doctor/prompts/react-doctor-agent.md
    ```
    Per-rule fix recipes: `https://www.react.doctor/prompts/rules/<plugin>/<rule>.md`
+5. If that fetch fails (offline / blocked network), follow the local playbook in [references/triage.md](references/triage.md) instead.
 
 Do not commit, open PRs, or change unrelated files as part of this skill.
 

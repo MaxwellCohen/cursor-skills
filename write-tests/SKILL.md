@@ -60,7 +60,7 @@ Flush effects and microtasks with **`await act(async () => {})`**. Advance known
 ## Checklist
 
 - [ ] Checked per-test time (`--reporter=verbose`); slow cases fixed or documented for CI variance
-- [ ] A11y-sensitive surfaces have role/E2E coverage if this skill's shortcuts are insufficient
+- [ ] A11y-sensitive surfaces have role/E2E coverage if this skill's shortcuts are insufficient (see `react-a11y`)
 - [ ] Heavy deps mocked at file top; **no `vi.hoisted()`**
 - [ ] Fake timers match real timer usage in the code under test
 - [ ] Noisy trees use inline snapshots or focused assertions
