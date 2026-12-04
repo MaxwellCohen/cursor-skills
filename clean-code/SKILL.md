@@ -54,6 +54,15 @@ Favor code that is easy to understand, easy to change, and hard to misuse.
 4. Extract functions or modules when distinct responsibilities emerge.
 5. Re-check whether the result is actually simpler, not just more abstract.
 
+## Scope Guardrails
+
+Clean-code principles serve the user's current task. Do not expand work:
+
+- Feature or bugfix: clean only the code you must touch to ship correctly. No drive-by renames, file splits, or "while we're here" refactors in unrelated modules.
+- Hotfix / production incident: prefer the smallest safe change; defer structural cleanup unless it is required for correctness.
+- Review-only requests: suggest concrete, local refactors; do not rewrite large areas unless asked.
+- If a larger cleanup would help, note it briefly and leave it out of the diff unless the user opts in.
+
 ## Pragmatic Exceptions
 
 - Do not create layers, wrappers, or abstractions without a clear payoff.
