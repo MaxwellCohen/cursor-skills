@@ -40,4 +40,6 @@ npm run catalog -- --check-readme   # README lists every skill
 npm run new-skill -- <name> --description "What it does. Use when ..." [--examples]
 ```
 
+CI runs `npm test`, `npm run validate`, and README catalog sync on pulls and pushes to the default branch.
+
 No publishable package version is bumped here; this repo is a skill collection, not an npm library.
