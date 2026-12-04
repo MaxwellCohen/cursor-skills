@@ -6,6 +6,7 @@
   "scripts": {
     "validate": "node scripts/validate-skills.mjs",
     "catalog": "node scripts/catalog-skills.mjs",
+    "new-skill": "node scripts/new-skill.mjs",
     "test": "node --test scripts/*.test.mjs"
   },
   "engines": {
