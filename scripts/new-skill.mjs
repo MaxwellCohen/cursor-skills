@@ -56,6 +56,16 @@ export function parseNewSkillArgs(argv) {
 }
 
 /**
+ * @param {string} value
+ */
+export function yamlDoubleQuoted(value) {
+  return `"${String(value)
+    .replace(/\\/g, "\\\\")
+    .replace(/"/g, '\\"')
+    .replace(/\t/g, "\\t")}"`;
+}
+
+/**
  * @param {{ name: string, description: string, title?: string }} input
  */
 export function renderSkillMarkdown({ name, description, title }) {
@@ -66,7 +76,7 @@ export function renderSkillMarkdown({ name, description, title }) {
 
   return `---
 name: ${name}
-description: ${description}
+description: ${yamlDoubleQuoted(description)}
 ---
 
 # ${heading}
@@ -117,6 +127,9 @@ export function createSkill(options) {
   }
   if (!description?.trim()) {
     throw new Error("description is required");
+  }
+  if (/[\r\n]/.test(description)) {
+    throw new Error("description must be a single line");
   }
   if (!/when/i.test(description)) {
     throw new Error('description should include trigger guidance (e.g. "Use when ...")');

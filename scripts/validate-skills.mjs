@@ -44,10 +44,13 @@ export function parseFrontmatter(raw) {
     }
     const key = line.slice(0, idx).trim();
     let value = line.slice(idx + 1).trim();
-    if (
-      (value.startsWith('"') && value.endsWith('"')) ||
-      (value.startsWith("'") && value.endsWith("'"))
-    ) {
+    if (value.startsWith('"') && value.endsWith('"')) {
+      value = value
+        .slice(1, -1)
+        .replace(/\\([\\"ntr])/g, (_, ch) =>
+          ch === "n" ? "\n" : ch === "t" ? "\t" : ch === "r" ? "\r" : ch,
+        );
+    } else if (value.startsWith("'") && value.endsWith("'")) {
       value = value.slice(1, -1);
     }
     attributes[key] = value;

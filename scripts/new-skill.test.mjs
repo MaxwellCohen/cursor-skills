@@ -10,8 +10,9 @@ import {
   createSkill,
   parseNewSkillArgs,
   renderSkillMarkdown,
+  yamlDoubleQuoted,
 } from "./new-skill.mjs";
-import { validateSkillDirectory } from "./validate-skills.mjs";
+import { parseFrontmatter, validateSkillDirectory } from "./validate-skills.mjs";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const newSkillScript = path.join(repoRoot, "scripts/new-skill.mjs");
@@ -35,6 +36,30 @@ test("renderSkillMarkdown includes frontmatter name", () => {
   });
   assert.match(md, /^---\nname: demo-skill\n/);
   assert.match(md, /# Demo Skill/);
+});
+
+test("yamlDoubleQuoted escapes quotes for safe frontmatter", () => {
+  const description = 'Says "hello". Use when quoting.';
+  const md = renderSkillMarkdown({
+    name: "quote-skill",
+    description,
+  });
+  const { attributes } = parseFrontmatter(md);
+  assert.equal(attributes.description, description);
+  assert.equal(yamlDoubleQuoted('a"b'), '"a\\"b"');
+});
+
+test("createSkill rejects multiline descriptions", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "new-skill-nl-"));
+  assert.throws(
+    () =>
+      createSkill({
+        root,
+        name: "newline-skill",
+        description: "Line one.\nUse when broken.",
+      }),
+    /single line/,
+  );
 });
 
 test("createSkill writes a valid package and rejects collisions", () => {
