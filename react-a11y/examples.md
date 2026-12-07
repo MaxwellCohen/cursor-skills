@@ -31,41 +31,39 @@
 ) : null}
 ```
 
-## Modal focus pattern (sketch)
+## Modal dialog (native `<dialog>`)
+
+`showModal()` moves focus inside, makes the rest of the page inert, closes on Escape, and restores focus to the invoker on close.
 
 ```tsx
-function Dialog({ open, titleId, onClose, children }: DialogProps) {
-  const panelRef = useRef<HTMLDivElement>(null);
+function Dialog({ open, title, onClose, children }: DialogProps) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
 
   useEffect(() => {
-    if (!open) return;
-    const previouslyFocused = document.activeElement as HTMLElement | null;
-    panelRef.current?.focus();
-    return () => previouslyFocused?.focus();
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
   }, [open]);
 
-  if (!open) return null;
-
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={titleId}
-      ref={panelRef}
-      tabIndex={-1}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") onClose();
-      }}
-    >
+    <dialog ref={ref} aria-labelledby={titleId} onClose={onClose}>
+      <h2 id={titleId}>{title}</h2>
       {children}
-    </div>
+      <button type="button" onClick={onClose}>
+        Close
+      </button>
+    </dialog>
   );
 }
 ```
 
-Prefer a tested library dialog (Radix, React Aria, Headless UI) when the project already has one — still verify focus restore and Escape.
+Do not add `aria-modal` to a native `<dialog>`; `showModal()` already implies it. If you must build on `div role="dialog" aria-modal="true"`, you own all of it: move focus in, keep Tab inside, make the background inert (`inert` on sibling content), close on Escape, and restore focus. Prefer a tested library dialog (Radix, React Aria, Headless UI) when the project already has one — still verify focus restore and Escape.
 
 ## Toggle button state
+
+Keep the label constant and let `aria-pressed` carry the state. Changing both ("Unmute", pressed) is announced as a contradiction.
 
 ```tsx
 <button
@@ -73,6 +71,6 @@ Prefer a tested library dialog (Radix, React Aria, Headless UI) when the project
   aria-pressed={isMuted}
   onClick={() => setIsMuted((value) => !value)}
 >
-  {isMuted ? "Unmute" : "Mute"}
+  Mute
 </button>
 ```

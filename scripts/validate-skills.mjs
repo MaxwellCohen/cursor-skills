@@ -21,7 +21,8 @@ const SKIP_DIRS = new Set([".git", "node_modules", "scripts", ".github"]);
  */
 export function isPathInside(parent, child) {
   const rel = path.relative(path.resolve(parent), path.resolve(child));
-  return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
+  const escapes = rel === ".." || rel.startsWith(`..${path.sep}`);
+  return rel === "" || (!escapes && !path.isAbsolute(rel));
 }
 
 /**
@@ -52,6 +53,11 @@ export function parseFrontmatter(raw) {
         );
     } else if (value.startsWith("'") && value.endsWith("'")) {
       value = value.slice(1, -1);
+    } else if (/:(\s|$)|\s#/.test(value)) {
+      // Real YAML parsers (Cursor's included) reject or truncate these plain scalars.
+      throw new Error(
+        `frontmatter "${key}" must be quoted: unquoted values cannot contain ": " or " #"`,
+      );
     }
     attributes[key] = value;
   }

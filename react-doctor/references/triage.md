@@ -12,7 +12,7 @@ scan → group by severity → fix errors → re-scan → warnings → re-scan �
    - Local edits / PR hygiene: `npx -y react-doctor@latest --verbose --scope changed`
    - Full cleanup: `npx -y react-doctor@latest --verbose`
    - Design/UI-only: `npx -y react-doctor@latest design --verbose`
-   - Structured evidence: add `--json` (optionally write a report file if the CLI supports `--json-out`)
+   - Structured evidence: add `--json` (write it to a file with `--json --json-out report.json`)
 2. **Group findings** by severity, then by file. Ignore noise outside the user’s request unless it is an error on a file you already touch.
 3. **Fix errors first** (correctness, security, broken a11y). Then high-impact performance. Defer pure style unless asked.
 4. **One finding family at a time** — avoid drive-by refactors that muddy the diff.
@@ -20,7 +20,7 @@ scan → group by severity → fix errors → re-scan → warnings → re-scan �
 6. **Never** mass-disable rules to inflate the score. If the user asks to tune policy:
    ```bash
    npx -y react-doctor@latest rules explain <rule>
-   npx -y react-doctor@latest rules set <rule> warn   # or disable / ignore-tag
+   npx -y react-doctor@latest rules set <rule> warn   # severity: off | warn | error
    ```
 
 ## Scope cheat sheet

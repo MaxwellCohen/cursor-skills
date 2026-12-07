@@ -135,7 +135,10 @@ export function createSkill(options) {
   if (/[\r\n]/.test(description)) {
     throw new Error("description must be a single line");
   }
-  if (!/when/i.test(description)) {
+  if (description.length > 1024) {
+    throw new Error("description exceeds 1024 characters");
+  }
+  if (!/\bwhen\b/i.test(description)) {
     throw new Error('description should include trigger guidance (e.g. "Use when ...")');
   }
 

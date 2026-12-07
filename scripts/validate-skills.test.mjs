@@ -104,3 +104,32 @@ test("isPathInside rejects sibling prefix escapes", () => {
   assert.equal(isPathInside(parent, `${parent}-evil/secret`), false);
   assert.equal(isPathInside(parent, path.join(parent, "..", "outside")), false);
 });
+
+test("isPathInside allows names that merely start with dots", () => {
+  const parent = path.join(os.tmpdir(), "skill-root");
+  assert.equal(isPathInside(parent, path.join(parent, "..notes.md")), true);
+  assert.equal(isPathInside(parent, path.dirname(parent)), false);
+});
+
+test("parseFrontmatter rejects unquoted values real YAML cannot parse", () => {
+  const wrap = (description) =>
+    `---\nname: x\ndescription: ${description}\n---\n\nBody\n`;
+  assert.throws(
+    () => parseFrontmatter(wrap("Fix a11y: names. Use when asked.")),
+    /must be quoted/,
+  );
+  assert.throws(
+    () => parseFrontmatter(wrap("Fix things #fast. Use when asked.")),
+    /must be quoted/,
+  );
+  assert.equal(
+    parseFrontmatter(wrap('"Fix a11y: names. Use when asked."')).attributes
+      .description,
+    "Fix a11y: names. Use when asked.",
+  );
+  assert.equal(
+    parseFrontmatter(wrap("See https://example.com/a#b. Use when asked."))
+      .attributes.description,
+    "See https://example.com/a#b. Use when asked.",
+  );
+});

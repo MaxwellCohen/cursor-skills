@@ -155,3 +155,36 @@ test("new-skill CLI creates a skill under a temp root", () => {
     [],
   );
 });
+
+test("createSkill applies the validator's description rules before writing", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "new-skill-desc-"));
+  assert.throws(
+    () =>
+      createSkill({
+        root,
+        name: "whenever-skill",
+        description: "Runs whenever.",
+        dryRun: true,
+      }),
+    /trigger guidance/,
+  );
+  assert.throws(
+    () =>
+      createSkill({
+        root,
+        name: "long-skill",
+        description: `Use when long. ${"x".repeat(1024)}`,
+        dryRun: true,
+      }),
+    /1024/,
+  );
+});
+
+test("createSkill round-trips descriptions with YAML-special characters", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "new-skill-yaml-"));
+  const description = 'Fix a11y: "names" #1 with C:\\path. Use when asked.';
+  const { skillDir } = createSkill({ root, name: "yaml-skill", description });
+  const raw = fs.readFileSync(path.join(skillDir, "SKILL.md"), "utf8");
+  assert.equal(parseFrontmatter(raw).attributes.description, description);
+  assert.deepEqual(validateSkillDirectory(skillDir, "yaml-skill"), []);
+});

@@ -36,7 +36,7 @@ Requires Node 20+.
 ```bash
 npm test              # unit + CLI smoke tests
 npm run validate      # structural checks for every skill
-npm run catalog -- --check-readme   # README lists every skill
+npm run catalog -- --check-readme   # README table matches every skill
 npm run new-skill -- <name> --description "What it does. Use when ..." [--examples]
 ```
 

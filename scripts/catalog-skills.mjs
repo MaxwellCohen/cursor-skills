@@ -2,7 +2,7 @@
 /**
  * List skills in this repo for humans and agents.
  * Usage:
- *   node scripts/catalog-skills.mjs [--format markdown|json|text] [repoRoot]
+ *   node scripts/catalog-skills.mjs [--format=markdown|json|text] [repoRoot]
  *   node scripts/catalog-skills.mjs --check-readme [repoRoot]
  */
 
@@ -58,10 +58,46 @@ export function findReadmeCatalogGaps(readme, skills) {
   return missing;
 }
 
+/**
+ * README rows that no longer match `npm run catalog` output: changed
+ * descriptions, or rows for skills that were removed.
+ * @param {string} readme
+ * @param {ReturnType<typeof listSkillPackages>} skills
+ * @returns {string[]}
+ */
+export function findReadmeCatalogDrift(readme, skills) {
+  const readmeLines = new Set(readme.split(/\r?\n/).map((l) => l.trim()));
+  const names = new Set(skills.map((s) => path.basename(s.dir)));
+  /** @type {string[]} */
+  const drift = [];
+
+  const rows = formatCatalogMarkdown(skills).trimEnd().split("\n").slice(2);
+  skills.forEach((skill, i) => {
+    const dirName = path.basename(skill.dir);
+    if (
+      readme.includes(`](./${dirName}/SKILL.md)`) &&
+      !readmeLines.has(rows[i])
+    ) {
+      drift.push(`${dirName} (description out of date)`);
+    }
+  });
+
+  for (const match of readme.matchAll(/\]\(\.\/([^/)]+)\/SKILL\.md\)/g)) {
+    if (!names.has(match[1])) {
+      drift.push(`${match[1]} (no such skill)`);
+    }
+  }
+  return drift;
+}
+
 function parseArgs(argv) {
   /** @type {{ format: "markdown" | "json" | "text", checkReadme: boolean, root: string | null }} */
   const opts = { format: "markdown", checkReadme: false, root: null };
-  for (const arg of argv) {
+  for (let i = 0; i < argv.length; i++) {
+    let arg = argv[i];
+    if (arg === "--format") {
+      arg = `--format=${argv[++i] ?? ""}`;
+    }
     if (arg === "--check-readme") {
       opts.checkReadme = true;
     } else if (arg === "--format=json" || arg === "--json") {
@@ -97,13 +133,19 @@ function main() {
       process.exitCode = 1;
       return;
     }
-    const gaps = findReadmeCatalogGaps(
-      fs.readFileSync(readmePath, "utf8"),
-      skills,
-    );
+    const readme = fs.readFileSync(readmePath, "utf8");
+    const gaps = findReadmeCatalogGaps(readme, skills);
     if (gaps.length) {
       console.error(
         `README.md is missing skill entries: ${gaps.join(", ")}`,
+      );
+      process.exitCode = 1;
+      return;
+    }
+    const drift = findReadmeCatalogDrift(readme, skills);
+    if (drift.length) {
+      console.error(
+        `README.md skill table is out of date (run \`npm run catalog\`): ${drift.join(", ")}`,
       );
       process.exitCode = 1;
       return;
