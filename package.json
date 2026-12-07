@@ -5,7 +5,9 @@
   "description": "Cursor agent skills collection with a local structure validator",
   "scripts": {
     "validate": "node scripts/validate-skills.mjs",
-    "test": "node --test scripts/validate-skills.test.mjs"
+    "catalog": "node scripts/catalog-skills.mjs",
+    "new-skill": "node scripts/new-skill.mjs",
+    "test": "node --test scripts/catalog-skills.test.mjs scripts/ci-workflow.test.mjs scripts/new-skill.test.mjs scripts/validate-skills.test.mjs"
   },
   "engines": {
     "node": ">=20"

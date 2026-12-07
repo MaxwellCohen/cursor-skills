@@ -7,6 +7,8 @@ import { fileURLToPath } from "node:url";
 
 import {
   extractLocalReferences,
+  isPathInside,
+  listSkillPackages,
   parseFrontmatter,
   validateRepo,
   validateSkillDirectory,
@@ -85,4 +87,49 @@ test("validateRepo passes for this repository", () => {
   const { skills, errors } = validateRepo(repoRoot);
   assert.ok(skills.length >= 5, `expected skills, got ${skills.join(",")}`);
   assert.deepEqual(errors, []);
+});
+
+test("listSkillPackages returns descriptions for every skill", () => {
+  const packages = listSkillPackages(repoRoot);
+  assert.ok(packages.length >= 5);
+  for (const pkg of packages) {
+    assert.ok(pkg.description.includes("when") || /use when/i.test(pkg.description));
+    assert.equal(pkg.name, path.basename(pkg.dir));
+  }
+});
+
+test("isPathInside rejects sibling prefix escapes", () => {
+  const parent = path.join(os.tmpdir(), "skill-root");
+  assert.equal(isPathInside(parent, path.join(parent, "examples.md")), true);
+  assert.equal(isPathInside(parent, `${parent}-evil/secret`), false);
+  assert.equal(isPathInside(parent, path.join(parent, "..", "outside")), false);
+});
+
+test("isPathInside allows names that merely start with dots", () => {
+  const parent = path.join(os.tmpdir(), "skill-root");
+  assert.equal(isPathInside(parent, path.join(parent, "..notes.md")), true);
+  assert.equal(isPathInside(parent, path.dirname(parent)), false);
+});
+
+test("parseFrontmatter rejects unquoted values real YAML cannot parse", () => {
+  const wrap = (description) =>
+    `---\nname: x\ndescription: ${description}\n---\n\nBody\n`;
+  assert.throws(
+    () => parseFrontmatter(wrap("Fix a11y: names. Use when asked.")),
+    /must be quoted/,
+  );
+  assert.throws(
+    () => parseFrontmatter(wrap("Fix things #fast. Use when asked.")),
+    /must be quoted/,
+  );
+  assert.equal(
+    parseFrontmatter(wrap('"Fix a11y: names. Use when asked."')).attributes
+      .description,
+    "Fix a11y: names. Use when asked.",
+  );
+  assert.equal(
+    parseFrontmatter(wrap("See https://example.com/a#b. Use when asked."))
+      .attributes.description,
+    "See https://example.com/a#b. Use when asked.",
+  );
 });

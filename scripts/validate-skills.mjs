@@ -10,9 +10,20 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const NAME_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const NAME_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/;
 const LOCAL_LINK_RE = /\[([^\]]*)\]\(([^)]+)\)/g;
+const SKIP_DIRS = new Set([".git", "node_modules", "scripts", ".github"]);
+
+/**
+ * @param {string} parent
+ * @param {string} child
+ */
+export function isPathInside(parent, child) {
+  const rel = path.relative(path.resolve(parent), path.resolve(child));
+  const escapes = rel === ".." || rel.startsWith(`..${path.sep}`);
+  return rel === "" || (!escapes && !path.isAbsolute(rel));
+}
 
 /**
  * @param {string} raw
@@ -34,11 +45,19 @@ export function parseFrontmatter(raw) {
     }
     const key = line.slice(0, idx).trim();
     let value = line.slice(idx + 1).trim();
-    if (
-      (value.startsWith('"') && value.endsWith('"')) ||
-      (value.startsWith("'") && value.endsWith("'"))
-    ) {
+    if (value.startsWith('"') && value.endsWith('"')) {
+      value = value
+        .slice(1, -1)
+        .replace(/\\([\\"ntr])/g, (_, ch) =>
+          ch === "n" ? "\n" : ch === "t" ? "\t" : ch === "r" ? "\r" : ch,
+        );
+    } else if (value.startsWith("'") && value.endsWith("'")) {
       value = value.slice(1, -1);
+    } else if (/:(\s|$)|\s#/.test(value)) {
+      // Real YAML parsers (Cursor's included) reject or truncate these plain scalars.
+      throw new Error(
+        `frontmatter "${key}" must be quoted: unquoted values cannot contain ": " or " #"`,
+      );
     }
     attributes[key] = value;
   }
@@ -137,7 +156,7 @@ export function validateSkillDirectory(skillDir, dirName) {
 
   for (const ref of extractLocalReferences(body)) {
     const resolved = path.resolve(skillDir, ref);
-    if (!resolved.startsWith(path.resolve(skillDir))) {
+    if (!isPathInside(skillDir, resolved)) {
       errors.push(`${dirName}: local link escapes skill directory: ${ref}`);
       continue;
     }
@@ -150,34 +169,65 @@ export function validateSkillDirectory(skillDir, dirName) {
 }
 
 /**
- * @param {string} root
- * @returns {{ skills: string[], errors: string[] }}
+ * @typedef {{ name: string, description: string, version: string | null, dir: string, skillPath: string }} SkillPackage
  */
-export function validateRepo(root) {
+
+/**
+ * @param {string} root
+ * @returns {SkillPackage[]}
+ */
+export function listSkillPackages(root) {
   const entries = fs
     .readdirSync(root, { withFileTypes: true })
     .filter((d) => d.isDirectory())
     .map((d) => d.name)
-    .filter((name) => !name.startsWith(".") && name !== "node_modules" && name !== "scripts")
+    .filter((name) => !name.startsWith(".") && !SKIP_DIRS.has(name))
     .sort();
 
-  /** @type {string[]} */
-  const skills = [];
+  /** @type {SkillPackage[]} */
+  const packages = [];
+
+  for (const name of entries) {
+    const skillPath = path.join(root, name, "SKILL.md");
+    if (!fs.existsSync(skillPath)) continue;
+    const raw = fs.readFileSync(skillPath, "utf8");
+    /** @type {Record<string, string>} */
+    let attributes = {};
+    try {
+      ({ attributes } = parseFrontmatter(raw));
+    } catch {
+      // validateSkillDirectory reports parse errors; catalog still lists the folder
+    }
+    packages.push({
+      name: attributes.name ?? name,
+      description: attributes.description ?? "",
+      version: attributes.version ?? null,
+      dir: path.join(root, name),
+      skillPath,
+    });
+  }
+
+  return packages;
+}
+
+/**
+ * @param {string} root
+ * @returns {{ skills: string[], errors: string[] }}
+ */
+export function validateRepo(root) {
+  const packages = listSkillPackages(root);
   /** @type {string[]} */
   const errors = [];
 
-  for (const name of entries) {
-    const skillMd = path.join(root, name, "SKILL.md");
-    if (!fs.existsSync(skillMd)) continue;
-    skills.push(name);
-    errors.push(...validateSkillDirectory(path.join(root, name), name));
+  for (const pkg of packages) {
+    errors.push(...validateSkillDirectory(pkg.dir, path.basename(pkg.dir)));
   }
 
-  if (skills.length === 0) {
+  if (packages.length === 0) {
     errors.push("no skill directories with SKILL.md found");
   }
 
-  return { skills, errors };
+  return { skills: packages.map((p) => path.basename(p.dir)), errors };
 }
 
 function main() {
